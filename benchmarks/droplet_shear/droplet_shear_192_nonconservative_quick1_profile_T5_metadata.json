@@ -1,0 +1,59 @@
+{
+  "case": "droplet_shear_192_nonconservative_quick1_profile_T5",
+  "purpose": "Droplet deformation in simple shear using the non-conservative momentum form, QUICK1 momentum convection, and Hao2023 profile-preservation correction on a 192x192 grid.",
+  "reference": "Ding, Spelt & Shu (2007), droplet deformation in shear flow; Hao et al. (2023), profile-preservation phase-field correction",
+  "parameters": {
+    "nx": 192,
+    "ny": 192,
+    "Lx": 4.0,
+    "Ly": 4.0,
+    "R0": 1.0,
+    "droplet_center": [2.0, 2.0],
+    "boundary": "couette",
+    "velocity": "couette",
+    "top_wall_U": 2.0,
+    "bottom_wall_U": -2.0,
+    "gamma_dot": 1.0,
+    "Re": 0.1,
+    "Ca": 0.45,
+    "rhoRatio": 1.0,
+    "muRatio": 1.0,
+    "Cn": 0.021875,
+    "Cn_over_dx": 1.05,
+    "Pe": 91.42857142857143,
+    "Pe_relation": "Pe = 2/Cn",
+    "dt": 0.001,
+    "T": 5.0
+  },
+  "phase_field": {
+    "advection": "conservative WENO5-JS div(u C)",
+    "profile_preservation": {
+      "enabled": true,
+      "method": "Hao2023 signed-distance-based profile-preservation equation",
+      "dtau": "0.01 * min(dx, dy)",
+      "tolerance": 1.0,
+      "max_iterations": 5,
+      "zeta": 1.0e-16,
+      "time_centering_note": "After profile correction, corrected C_np1 is copied directly to C_mid; no 0.5*(C_n+C_np1) averaging is used for rho_mid, eta_mid, mu_mid, or force_mid."
+    }
+  },
+  "surface_tension": {
+    "enabled": true,
+    "force_form": "Ding mu_c grad(C), evaluated on corrected C_np1 when profile preservation is enabled",
+    "time_centering": "corrected C_np1 used directly as C_mid",
+    "surface_tension_scale_formula": "(6*sqrt(2)/Cn)/(Re*Ca)"
+  },
+  "momentum_coupling": {
+    "form": "nonconservative",
+    "convection": "rho (u dot grad) u",
+    "convection_scheme": "quick1",
+    "convection_scheme_note": "QUICK1 is applied only to the explicit momentum convection term; pressure, viscosity, CH diffusion, surface tension, and phase-field advection use their existing discretizations.",
+    "projection": "incremental pressure correction: predictor includes -grad(p^n), projection solves phi, pressure is updated p^{n+1}=p^n+phi"
+  },
+  "output": {
+    "directory": "artifacts/benchmarks/droplet_shear/re0p1_ca0p45_alpha1_lambda1_H4R0_N192_Cn0p021875_Pe91p4286_T5_nonconservative_quick1_profile",
+    "format": "both",
+    "interval_steps": 100,
+    "interval_time": 0.1
+  }
+}

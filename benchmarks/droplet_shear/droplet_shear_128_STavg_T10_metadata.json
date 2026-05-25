@@ -1,0 +1,60 @@
+{
+  "case": "droplet_shear_grid_independence_N128_STavg_T10",
+  "source": "docs/DropletShear.pdf, section 3.1 grid-independence validation",
+  "pdf_reference_parameters": {
+    "Re": 0.1,
+    "Ca": 0.45,
+    "lambda_viscosity_ratio_mu_d_over_mu_c": 1.0,
+    "alpha_density_ratio_rho_d_over_rho_c": 1.0,
+    "L_over_R0": 4.0,
+    "H_over_R0": 4.0,
+    "reported_steady_D_fine_grid_R0_over_32": 0.4448,
+    "reported_steady_theta_degrees_fine_grid_R0_over_32": 14.98
+  },
+  "solver_parameters": {
+    "grid": [128, 128],
+    "Lx": 4.0,
+    "Ly": 4.0,
+    "droplet_center": [2.0, 2.0],
+    "droplet_radius_R0": 1.0,
+    "dx_over_R0": 0.03125,
+    "dy_over_R0": 0.03125,
+    "resolution": "dx = dy = R0/32",
+    "boundary": "x-periodic, y Couette no-slip/no-penetration",
+    "nondimensionalization": "length scale R0, velocity scale gamma_dot*R0, time scale 1/gamma_dot",
+    "couette_wall_velocity_bottom": -2.0,
+    "couette_wall_velocity_top": 2.0,
+    "shear_rate_gamma_dot": 1.0,
+    "final_shear_time_gamma_dot_t": 10.0,
+    "dt": 0.001,
+    "steps": 10000,
+    "output_interval_steps": 100,
+    "Re": 0.1,
+    "Ca": 0.45,
+    "surface_tension_time_discretization": "0.5*f_st(C^n) + 0.5*f_st(C^{n+1})",
+    "surface_tension_scale": 8619.968380178865,
+    "surface_tension_scale_formula": "(6*sqrt(2)/Cn)/(Re*Ca)",
+    "Pe": 91.42857142857143,
+    "Cn": 0.021875,
+    "Cn_over_dx": 0.7,
+    "rhoRatio": 1.0,
+    "muRatio": 1.0,
+    "surface_tension": true,
+    "effective_continuous_density_if_rho_c_is_reference": 1.0,
+    "effective_continuous_viscosity_coefficient": 10.0,
+    "effective_surface_tension_coefficient": 22.22222222222222
+  },
+  "postprocess_hints": {
+    "phase_threshold_for_interface": 0.5,
+    "primary_metrics": ["Taylor deformation parameter D", "orientation angle theta"],
+    "field_outputs": ["C_*.csv", "pressure_*.csv", "velocity_*.csv", "droplet_shear_*.vtk"],
+    "diagnostics": "diagnostics.csv"
+  },
+  "notes": [
+    "PDF definitions: Re = rho_c*gamma_dot*R0^2/mu_c, Ca = gamma_dot*R0*mu_c/sigma, gamma_dot = 2U/H.",
+    "This configuration uses R0=1, H=L=4, gamma_dot=1, so the nondimensional wall speeds are +/-2.",
+    "The solver option -chns_Ca 0.45 maps to the Ding 2007 nondimensional interfacial force scale using the current chemical-potential normalization: (6*sqrt(2)/Cn)/(Re*Ca).",
+    "This case uses the time-centered surface-tension force implemented in code: endpoint average of f_st(C^n) and f_st(C^{n+1}).",
+    "Density, viscosity, and projection density keep the existing C^{n+1} timing; only surface tension is changed for this comparison."
+  ]
+}

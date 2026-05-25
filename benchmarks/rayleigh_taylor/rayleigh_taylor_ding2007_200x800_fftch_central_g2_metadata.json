@@ -1,0 +1,45 @@
+{
+  "case": "rayleigh_taylor_ding2007_200x800_fftch_central_g2",
+  "source": "Ding, Spelt & Shu (2007), section 4.2.1, Rayleigh-Taylor instability",
+  "paper_parameters": {
+    "Atwood_number": 0.5,
+    "Re": 3000.0,
+    "domain": "[0,d] x [0,4d]",
+    "initial_interface": "y(x) = 2d + 0.1d cos(2 pi x / d)",
+    "wavenumber": 1,
+    "amplitude_over_d": 0.1,
+    "grid": [200, 800],
+    "Cn": "0.3h = 0.0015",
+    "dt": 0.00035,
+    "surface_tension": "zero",
+    "figure_6_times": [0.0, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+  },
+  "solver_mapping": {
+    "Lx": 1.0,
+    "Ly": 4.0,
+    "d": 1.0,
+    "h": 0.005,
+    "steps": 7143,
+    "final_time": 2.50005,
+    "boundary": "x-periodic, y no-slip/no-penetration walls via -chns_boundary couette with zero wall speed",
+    "initial": "rayleigh_taylor",
+    "phase_mapping": "C=1 is heavy fluid A above the perturbed interface; C=0 is light fluid B below",
+    "rhoRatio": "rho_B/rho_A = (1-At)/(1+At) = 1/3",
+    "muRatio": "1.0, because section 4.2.1 gives Re but no separate viscosity ratio",
+    "Pe": "2/Cn = 1333.3333333333333, Ding default unless otherwise mentioned",
+    "gravity_force": "density-weighted dimensionless body force rho(C)*(0,-2)",
+    "gravity_force_note": "Only -chns_body_force_V is changed from the fftch_central case, to test the suspected factor-two Rayleigh-Taylor acceleration scaling.",
+    "ch_linear_solver": "FFTW direct solve for the split fourth-order Cahn-Hilliard operator",
+    "phase_advection": "conservative WENO5-JS div(u C)",
+    "momentum_convection": "nonconservative rho (u dot grad) u with central differences",
+    "profile_preservation": false,
+    "surface_tension": false,
+    "output_interval_steps": 100,
+    "output_interval_time": 0.035
+  },
+  "notes": [
+    "This case is identical to rayleigh_taylor_ding2007_200x800_fftch_central except for -chns_body_force_V -2.0 and separate output/restart directories.",
+    "The CH solver path in src/CHSolver.cpp uses solveCHLinearSystemFFT for the periodic/x-periodic-y-Neumann boundary modes used here.",
+    "CSV snapshots are written every 100 steps so Ding Fig. 6 target times are selected from the nearest saved output."
+  ]
+}

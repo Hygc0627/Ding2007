@@ -1,0 +1,58 @@
+{
+  "case": "droplet_shear_128_nonconservative_central_nopreserve_T5",
+  "purpose": "Droplet deformation in simple shear using the non-conservative momentum form, central-difference momentum convection, FFTW CH solve, and profile-preservation explicitly disabled on a 128x128 grid.",
+  "reference": "Ding, Spelt & Shu (2007), droplet deformation in shear flow",
+  "parameters": {
+    "nx": 128,
+    "ny": 128,
+    "Lx": 4.0,
+    "Ly": 4.0,
+    "R0": 1.0,
+    "droplet_center": [2.0, 2.0],
+    "boundary": "couette",
+    "velocity": "couette",
+    "top_wall_U": 2.0,
+    "bottom_wall_U": -2.0,
+    "gamma_dot": 1.0,
+    "Re": 0.1,
+    "Ca": 0.45,
+    "rhoRatio": 1.0,
+    "muRatio": 1.0,
+    "Cn": 0.021875,
+    "Cn_over_dx": 0.7,
+    "Pe": 91.42857142857143,
+    "Pe_relation": "Pe = 2/Cn",
+    "dt": 0.001,
+    "steps": 5000,
+    "T": 5.0
+  },
+  "phase_field": {
+    "advection": "conservative WENO5-JS div(u C)",
+    "linear_solve": "FFTW direct solve for the fourth-order split CH operator; x-periodic/y-Neumann boundary mode for this Couette case",
+    "profile_preservation": {
+      "enabled": false,
+      "note": "This case disables the profile-preservation correction so C evolves only through the Ding 2007 CH solve before endpoint-average surface tension recomputes force_mid."
+    }
+  },
+  "surface_tension": {
+    "enabled": true,
+    "force_form": "Ding mu_c grad(C)",
+    "time_centering": "endpoint_average",
+    "surface_tension_scale_formula": "(6*sqrt(2)/Cn)/(Re*Ca)"
+  },
+  "momentum_coupling": {
+    "form": "nonconservative",
+    "convection": "rho (u dot grad) u",
+    "convection_scheme": "central",
+    "convection_scheme_note": "Central differences are used for the explicit momentum convection term, matching the Ding 2007 reproduction path; WENO5 remains limited to phase-field advection.",
+    "projection": "incremental pressure correction: predictor includes -grad(p^n), projection solves phi, pressure is updated p^{n+1}=p^n+phi",
+    "ab2_density_note": "After the AB2 density-history fix, variable-density AB2 convection uses rho_n for u^n and rho_nm1 for u^{n-1}; this equal-density case is unaffected."
+  },
+  "output": {
+    "directory": "artifacts/benchmarks/droplet_shear/re0p1_ca0p45_alpha1_lambda1_H4R0_N128_Cn0p021875_Pe91p4286_T5_nonconservative_central_nopreserve",
+    "format": "both",
+    "interval_steps": 100,
+    "interval_time": 0.1,
+    "restart_interval_steps": 1000
+  }
+}

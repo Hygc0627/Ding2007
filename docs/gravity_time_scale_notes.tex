@@ -1,0 +1,264 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{CJKutf8}
+
+\title{重力项无量纲化与时间尺度匹配注意事项}
+\author{PhaseFieldSolver notes}
+\date{}
+
+\begin{document}
+\begin{CJK*}{UTF8}{gbsn}
+\maketitle
+
+\section{目的}
+
+本文档记录变密度两相流中加入重力时最容易出错的一个点：
+\emph{重力系数和无量纲时间尺度必须来自同一套无量纲化。}
+如果代码、论文或实验数据使用了不同的速度尺度或时间尺度，那么同样标为
+\(t=1\) 的结果可能并不是同一个物理时刻。
+
+当前求解器求解的是无量纲方程。所有输入的
+\(\Delta t\)、\(Re\)、\(Pe\)、\(Cn\)、密度比、黏度比、表面张力系数和重力系数
+都应理解为无量纲量。
+
+\section{代码中的重力项约定}
+
+当前代码中的重力体力项写成
+\begin{equation}
+  \mathbf{f}_g
+  =
+  \rho(C)\,\frac{\mathbf{g}_{\rm dir}}{Fr_{\rm code}},
+\end{equation}
+其中
+\begin{itemize}
+  \item \(\mathbf{g}_{\rm dir}\) 是方向向量和符号，通常取单位方向，例如向下为
+  \((0,-1)\)；
+  \item \(Fr_{\rm code}\) 是代码参数 \texttt{-chns\_Fr}；
+  \item 真正进入无量纲动量方程的重力系数为
+  \begin{equation}
+    G_{\rm code} = \frac{1}{Fr_{\rm code}}.
+  \end{equation}
+\end{itemize}
+
+因此，如果目标无量纲方程中重力项为
+\begin{equation}
+  \mathbf{f}_g = G\,\rho\,\mathbf{e}_g,
+\end{equation}
+那么应设置
+\begin{equation}
+  \mathbf{g}_{\rm dir} = \mathbf{e}_g,
+  \qquad
+  Fr_{\rm code} = \frac{1}{G}.
+\end{equation}
+
+\section{从物理量得到无量纲重力系数}
+
+若物理方程中重力为
+\begin{equation}
+  \rho_{\rm phys}\,\mathbf{g}_{\rm phys},
+\end{equation}
+选择长度尺度 \(L\)、速度尺度 \(U\)、时间尺度
+\begin{equation}
+  T = \frac{L}{U},
+\end{equation}
+并用 \(\rho_{\rm ref}\) 缩放密度后，动量方程中的重力系数为
+\begin{equation}
+  G = \frac{g_{\rm phys} L}{U^2}.
+\end{equation}
+
+如果把方向单独写成单位向量 \(\mathbf{e}_g\)，则
+\begin{equation}
+  \mathbf{g}_{\rm phys}=g_{\rm phys}\mathbf{e}_g,
+  \qquad
+  \mathbf{f}_g^* = G\,\rho^*\,\mathbf{e}_g.
+\end{equation}
+对应代码输入为
+\begin{equation}
+  Fr_{\rm code} = \frac{1}{G}
+  =
+  \frac{U^2}{g_{\rm phys}L}.
+\end{equation}
+
+\section{Froude 数定义的易错点}
+
+文献中的 Froude 数常见定义是
+\begin{equation}
+  Fr_{\rm phys} = \frac{U}{\sqrt{g_{\rm phys}L}}.
+\end{equation}
+这时重力系数为
+\begin{equation}
+  G = \frac{g_{\rm phys}L}{U^2}
+    = \frac{1}{Fr_{\rm phys}^2}.
+\end{equation}
+
+但是本代码的参数 \texttt{-chns\_Fr} 直接出现在
+\begin{equation}
+  \rho\,\mathbf{g}_{\rm dir}/Fr_{\rm code}
+\end{equation}
+中，因此
+\begin{equation}
+  Fr_{\rm code} = Fr_{\rm phys}^2
+\end{equation}
+才对应传统定义的 \(Fr_{\rm phys}\)。
+
+也就是说，不能机械地把论文中的 \(Fr_{\rm phys}\) 直接填给
+\texttt{-chns\_Fr}，除非论文的方程确实写成 \(G=1/Fr\)，而不是
+\(G=1/Fr^2\)。
+
+\section{时间尺度匹配}
+
+无量纲时间定义为
+\begin{equation}
+  t^* = \frac{t_{\rm phys}}{T}
+      = t_{\rm phys}\frac{U}{L}.
+\end{equation}
+如果代码使用时间尺度 \(T_{\rm code}\)，参考文献使用时间尺度
+\(T_{\rm ref}\)，那么
+\begin{equation}
+  t_{\rm code}
+  =
+  \frac{t_{\rm phys}}{T_{\rm code}},
+  \qquad
+  t_{\rm ref}
+  =
+  \frac{t_{\rm phys}}{T_{\rm ref}}.
+\end{equation}
+只有当
+\begin{equation}
+  T_{\rm code}=T_{\rm ref}
+\end{equation}
+时，代码中的 \(t=1\) 才能直接和文献中的 \(t=1\) 比较。
+
+如果时间尺度不同，应使用
+\begin{equation}
+  t_{\rm code}
+  =
+  t_{\rm ref}\frac{T_{\rm ref}}{T_{\rm code}}
+\end{equation}
+进行换算，或者调整无量纲重力系数 \(G\)，使代码时间尺度与参考时间尺度一致。
+
+\section{Rayleigh--Taylor 问题中的 Atwood 数}
+
+Atwood 数定义为
+\begin{equation}
+  At
+  =
+  \frac{\rho_h-\rho_l}{\rho_h+\rho_l},
+\end{equation}
+其中 \(\rho_h\) 是重流体密度，\(\rho_l\) 是轻流体密度。
+
+Rayleigh--Taylor 线性增长率具有典型形式
+\begin{equation}
+  \sigma^2 \sim At\,g\,k,
+\end{equation}
+因此 RT 问题的自然时间尺度常写成
+\begin{equation}
+  T_{\rm RT}
+  =
+  \sqrt{\frac{L}{At\,g}}.
+\end{equation}
+
+这并不表示 ``At 改变了 Froude 数''。更准确地说：
+\begin{quote}
+  Atwood 数进入 RT 增长时间尺度；如果参考文献的无量纲时间使用了
+  \(T_{\rm RT}\)，而代码使用了不含 \(At\) 的时间尺度，那么比较图像时必须做
+  时间尺度换算。
+\end{quote}
+
+\section{Ding 2007 Rayleigh--Taylor 算例}
+
+Ding, Spelt \& Shu (2007) 的 RT 段落给出
+\begin{equation}
+  At = 0.5,
+\end{equation}
+并写
+\begin{equation}
+  Re = \frac{\rho_A d^{3/2} g^{1/2}}{\mu}.
+\end{equation}
+与通常的
+\begin{equation}
+  Re = \frac{\rho_A U d}{\mu}
+\end{equation}
+对比可得其速度尺度为
+\begin{equation}
+  U = \sqrt{gd}.
+\end{equation}
+
+但 RT 增长本身还受 \(At\) 控制。如果用 \(G=1\) 的重力系数进行计算，
+则驱动增长的组合量为
+\begin{equation}
+  At\,G = 0.5.
+\end{equation}
+若参考图像的时间轴等效采用 \(At\,G=1\) 的尺度，则代码会显得发展偏慢。
+把有效重力系数改为
+\begin{equation}
+  G = \frac{1}{At}=2
+\end{equation}
+后，
+\begin{equation}
+  At\,G = 1,
+\end{equation}
+就能补偿这个时间尺度差异。
+
+在当前代码写法中，推荐保持重力方向为单位向下：
+\begin{equation}
+  \mathbf{g}_{\rm dir}=(0,-1),
+\end{equation}
+并设置
+\begin{equation}
+  Fr_{\rm code}=At=0.5.
+\end{equation}
+于是
+\begin{equation}
+  \rho\,\frac{(0,-1)}{0.5}
+  =
+  \rho\,(0,-2).
+\end{equation}
+
+这与直接设置 \(\mathbf{g}_{\rm dir}=(0,-2)\)、\(Fr_{\rm code}=1\) 在数值上等价，
+但前者更清楚地区分了方向和强度。
+
+\section{实际使用检查表}
+
+以后设置重力相关算例时，建议按以下顺序检查：
+\begin{enumerate}
+  \item 找到参考文献的长度尺度 \(L\)、速度尺度 \(U\)、时间尺度 \(T=L/U\)。
+  \item 找到参考方程中的无量纲重力系数 \(G\)。不要只看参数名，要看方程中是
+  \(1/Fr\)、\(1/Fr^2\)、\(1/Bo\) 还是其它形式。
+  \item 在代码中设置
+  \begin{equation}
+    Fr_{\rm code}=\frac{1}{G}.
+  \end{equation}
+  \item 将 \(\mathbf{g}_{\rm dir}\) 设置为单位方向，例如向下为 \((0,-1)\)。
+  \item 若是 Rayleigh--Taylor 问题，额外检查参考时间是否使用
+  \(\sqrt{L/(At\,g)}\) 这样的 RT 时间尺度。
+  \item 比较结果前确认 \(t_{\rm code}\) 与 \(t_{\rm ref}\) 是否代表同一个物理时间。
+\end{enumerate}
+
+\section{常见错误}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{0.33\linewidth} p{0.55\linewidth}}
+\toprule
+错误做法 & 问题 \\
+\midrule
+把传统 \(Fr=U/\sqrt{gL}\) 直接填入 \texttt{-chns\_Fr}
+& 代码使用的是 \(1/Fr_{\rm code}\)，传统 Froude 数通常对应
+\(1/Fr_{\rm phys}^2\)。 \\
+把 Atwood 数当作通用 Froude 数
+& At 不改变 Fr；它只在 RT 增长时间尺度或参考时间换算中出现。 \\
+用 \((0,-2)\) 表示向下重力
+& 数值上可行，但混淆了方向和强度。推荐用 \((0,-1)\) 加合适的
+\texttt{-chns\_Fr}。 \\
+只匹配 \(Re\)，不检查 \(U\) 和 \(T\)
+& 同一个 \(Re\) 可能来自不同的速度尺度；时间轴可能无法直接比较。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{CJK*}
+\end{document}

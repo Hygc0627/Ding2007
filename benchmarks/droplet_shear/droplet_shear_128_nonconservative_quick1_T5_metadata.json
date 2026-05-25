@@ -1,0 +1,46 @@
+{
+  "case": "droplet_shear_128_nonconservative_quick1_T5",
+  "purpose": "Droplet deformation in simple shear using the non-conservative momentum form with QUICK1 reconstruction for the explicit momentum convection term.",
+  "reference": "Ding, Spelt & Shu (2007), droplet deformation in shear flow",
+  "parameters": {
+    "nx": 128,
+    "ny": 128,
+    "Lx": 4.0,
+    "Ly": 4.0,
+    "R0": 1.0,
+    "droplet_center": [2.0, 2.0],
+    "boundary": "couette",
+    "velocity": "couette",
+    "top_wall_U": 2.0,
+    "bottom_wall_U": -2.0,
+    "gamma_dot": 1.0,
+    "Re": 0.1,
+    "Ca": 0.45,
+    "rhoRatio": 1.0,
+    "muRatio": 1.0,
+    "Cn": 0.021875,
+    "Cn_over_dx": 0.7,
+    "Pe": 91.42857142857143,
+    "Pe_relation": "Pe = 2/Cn",
+    "dt": 0.001,
+    "T": 5.0
+  },
+  "surface_tension": {
+    "enabled": true,
+    "time_centering": "endpoint_average",
+    "surface_tension_scale_formula": "(6*sqrt(2)/Cn)/(Re*Ca)"
+  },
+  "momentum_coupling": {
+    "form": "nonconservative",
+    "convection": "rho (u dot grad) u",
+    "convection_scheme": "quick1",
+    "convection_scheme_note": "QUICK1 is applied only to the explicit momentum convection term; pressure, viscosity, CH diffusion, surface tension, and phase-field advection use their existing discretizations.",
+    "projection": "incremental pressure correction: predictor includes -grad(p^n), projection solves phi, pressure is updated p^{n+1}=p^n+phi"
+  },
+  "output": {
+    "directory": "artifacts/benchmarks/droplet_shear/re0p1_ca0p45_alpha1_lambda1_H4R0_N128_Cn0p021875_Pe91p4286_T5_nonconservative_quick1",
+    "format": "both",
+    "interval_steps": 100,
+    "interval_time": 0.1
+  }
+}
